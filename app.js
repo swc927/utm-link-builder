@@ -246,8 +246,8 @@ function shareCurrent() {
     navigator.clipboard.writeText(url).then(() => toast("Link copied"));
   }
 }
-el.share.addEventListener("click", shareCurrent);
-el.share2.addEventListener("click", shareCurrent);
+el.share?.addEventListener("click", shareCurrent);
+el.share2?.addEventListener("click", shareCurrent);
 
 // initial
 buildUrl();
