@@ -33,10 +33,12 @@ function toast(msg) {
 function coerceUrl(value) {
   if (!value || !value.trim()) return null;
   try {
-    return new URL(value);
+    const candidate = new URL(value);
+    return /^https?:$/.test(candidate.protocol) && !candidate.username && !candidate.password ? candidate : null;
   } catch {
     try {
-      return new URL("https://" + value);
+      if (/^[a-z][a-z0-9+.-]*:|@/i.test(value.trim())) return null;
+      return new URL("https://" + value.trim());
     } catch {
       return null;
     }
@@ -80,6 +82,13 @@ function buildUrl() {
   );
 });
 
+function readCampaignHistory() {
+  try {
+    const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return list.filter(item => typeof item?.link === "string" && /^https?:\/\//i.test(item.link) && coerceUrl(item.link));
+  } catch { return []; }
+}
+
 function saveHistory(link) {
   const now = new Date();
   const item = {
@@ -91,14 +100,14 @@ function saveHistory(link) {
     term: el.term.value.trim(),
     content: el.cont.value.trim(),
   };
-  const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  const list = readCampaignHistory();
   list.unshift(item);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 100)));
   renderHistory();
 }
 
 function renderHistory() {
-  const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  const list = readCampaignHistory();
   el.hist.innerHTML = "";
   if (!list.length) {
     el.hist.innerHTML = '<div class="small">No history yet</div>';
@@ -152,7 +161,7 @@ function renderHistory() {
 }
 
 function delAt(i) {
-  const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  const list = readCampaignHistory();
   list.splice(i, 1);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
   renderHistory();
@@ -196,7 +205,7 @@ el.wipe.addEventListener("click", () => {
 });
 
 el.export.addEventListener("click", () => {
-  const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  const list = readCampaignHistory();
   if (!list.length) {
     toast("No history");
     return;
@@ -246,7 +255,7 @@ function shareCurrent() {
     navigator.clipboard.writeText(url).then(() => toast("Link copied"));
   }
 }
-el.share.addEventListener("click", shareCurrent);
+el.share?.addEventListener("click", shareCurrent);
 el.share2.addEventListener("click", shareCurrent);
 
 // initial
